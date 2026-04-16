@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ESP32 Auto Delivery Car — Project Guide</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;600;700&family=Exo+2:wght@300;400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0d14;
+    --panel: #111622;
+    --border: #1e2d4a;
+    --accent: #00d4ff;
+    --accent2: #ff6b35;
+    --green: #39ff14;
+    --text: #c8d8f0;
+    --muted: #5a7090;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Exo 2', sans-serif;
+    font-weight: 300;
+    line-height: 1.7;
+    min-height: 100vh;
+  }
+
+  /* Scanline overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,212,255,0.015) 2px,
+      rgba(0,212,255,0.015) 4px
+    );
+    pointer-events: none;
+    z-index: 1000;
+  }
+
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 2rem 2.5rem 1.5rem;
+    display: flex;
+    align-items: flex-end;
+    gap: 2rem;
+    background: linear-gradient(180deg, #0d1520 0%, var(--bg) 100%);
+  }
+
+  .logo-block { flex: 1; }
+
+  .tag {
+    font-family: 'Share Tech Mono', monospace;
+    color: var(--accent);
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-bottom: 0.4rem;
+  }
+
+  h1 {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: clamp(1.8rem, 5vw, 3.2rem);
+    font-weight: 700;
+    color: #fff;
+    line-height: 1;
+    letter-spacing: 0.02em;
+  }
+
+  h1 span { color: var(--accent); }
+
+  .badge {
+    font-family: 'Share Tech Mono', monospace;
+    background: var(--accent2);
+    color: #000;
+    font-size: 0.65rem;
+    padding: 0.2rem 0.6rem;
+    letter-spacing: 0.1em;
+    margin-left: 0.8rem;
+    vertical-align: middle;
+  }
+
+  .meta {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--muted);
+    margin-top: 0.5rem;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    min-height: calc(100vh - 110px);
+  }
+
+  /* Sidebar TOC */
+  nav {
+    border-right: 1px solid var(--border);
+    padding: 2rem 1.5rem;
+    position: sticky;
+    top: 0;
+    height: fit-content;
+  }
+
+  nav .nav-title {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--muted);
+    letter-spacing: 0.2em;
+    margin-bottom: 1rem;
+  }
+
+  nav a {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 0.82rem;
+    padding: 0.45rem 0;
+    border-bottom: 1px solid rgba(30,45,74,0.5);
+    transition: color 0.2s;
+    font-family: 'Exo 2', sans-serif;
+    font-weight: 400;
+  }
+
+  nav a:hover { color: var(--accent); }
+  nav a .num {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--accent);
+    width: 1.5rem;
+    flex-shrink: 0;
+  }
+
+  /* Main content */
+  main {
+    padding: 2.5rem;
+    max-width: 860px;
+  }
+
+  section {
+    margin-bottom: 3rem;
+    animation: fadeUp 0.5s ease both;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  h2 {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: #fff;
+    letter-spacing: 0.05em;
+    margin-bottom: 1.2rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+  }
+
+  h2 .icon {
+    font-size: 1rem;
+    color: var(--accent);
+  }
+
+  h3 {
+    font-family: 'Rajdhani', sans-serif;
+    font-weight: 600;
+    font-size: 1rem;
+    color: var(--accent2);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin: 1.2rem 0 0.5rem;
+  }
+
+  p { font-size: 0.9rem; color: var(--text); margin-bottom: 0.7rem; }
+
+  /* Component cards */
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 1rem;
+    margin: 1rem 0;
+  }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 1rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--accent);
+  }
+
+  .card.orange::before { background: var(--accent2); }
+  .card.green::before  { background: var(--green); }
+
+  .card-title {
+    font-family: 'Rajdhani', sans-serif;
+    font-weight: 700;
+    font-size: 0.9rem;
+    color: #fff;
+    margin-bottom: 0.3rem;
+  }
+
+  .card-sub {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.68rem;
+    color: var(--accent);
+    margin-bottom: 0.5rem;
+  }
+
+  .card-sub.orange { color: var(--accent2); }
+
+  .card p { font-size: 0.78rem; color: var(--muted); margin: 0; }
+
+  /* Pin table */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.82rem;
+    margin: 1rem 0;
+  }
+
+  th {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--muted);
+    letter-spacing: 0.15em;
+    text-align: left;
+    padding: 0.5rem 0.8rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  td {
+    padding: 0.5rem 0.8rem;
+    border-bottom: 1px solid rgba(30,45,74,0.4);
+    color: var(--text);
+    font-size: 0.82rem;
+  }
+
+  td:first-child {
+    font-family: 'Share Tech Mono', monospace;
+    color: var(--accent);
+    font-size: 0.78rem;
+  }
+
+  tr:hover td { background: rgba(0,212,255,0.03); }
+
+  /* Code block */
+  pre {
+    background: #070c14;
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    padding: 1.2rem 1.5rem;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.78rem;
+    line-height: 1.8;
+    overflow-x: auto;
+    color: #a8c8e8;
+    margin: 1rem 0;
+  }
+
+  .kw  { color: var(--accent); }
+  .fn  { color: #7dd3fc; }
+  .str { color: var(--green); }
+  .cmt { color: var(--muted); font-style: italic; }
+  .num { color: var(--accent2); }
+
+  /* Phase timeline */
+  .phases {
+    display: grid;
+    gap: 0.8rem;
+    margin: 1rem 0;
+  }
+
+  .phase {
+    display: flex;
+    gap: 1rem;
+    align-items: flex-start;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 1rem 1.2rem;
+  }
+
+  .phase-num {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 1.4rem;
+    color: var(--accent);
+    line-height: 1;
+    flex-shrink: 0;
+    width: 2rem;
+    text-align: center;
+  }
+
+  .phase-body {}
+  .phase-title {
+    font-family: 'Rajdhani', sans-serif;
+    font-weight: 700;
+    color: #fff;
+    font-size: 0.95rem;
+    margin-bottom: 0.2rem;
+  }
+
+  .phase-desc {
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin: 0;
+  }
+
+  /* Tip box */
+  .tip {
+    background: rgba(0,212,255,0.05);
+    border: 1px solid rgba(0,212,255,0.2);
+    border-left: 3px solid var(--accent);
+    padding: 0.9rem 1.2rem;
+    font-size: 0.82rem;
+    margin: 1rem 0;
+  }
+
+  .tip strong {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--accent);
+    letter-spacing: 0.1em;
+    display: block;
+    margin-bottom: 0.3rem;
+  }
+
+  /* Arch diagram */
+  .arch {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 1.5rem;
+    margin: 1rem 0;
+    text-align: center;
+  }
+
+  .arch-row {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0.4rem 0;
+    flex-wrap: wrap;
+  }
+
+  .box {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.7rem;
+    border: 1px solid;
+    padding: 0.35rem 0.7rem;
+    letter-spacing: 0.05em;
+  }
+
+  .box-blue  { border-color: var(--accent);  color: var(--accent);  }
+  .box-orange{ border-color: var(--accent2); color: var(--accent2); }
+  .box-green { border-color: var(--green);   color: var(--green);   }
+  .box-white { border-color: #fff;           color: #fff;           }
+
+  .arrow {
+    color: var(--muted);
+    font-size: 1rem;
+  }
+
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 1.2rem 2.5rem;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-block">
+    <div class="tag">// Project Build Guide</div>
+    <h1>ESP32 <span>AUTO</span> DELIVERY CAR <span class="badge">DEV MODULE</span></h1>
+    <div class="meta">FIRMWARE · HARDWARE · NAVIGATION · CONNECTIVITY</div>
+  </div>
+</header>
+
+<div class="grid">
+  <nav>
+    <div class="nav-title">// TABLE OF CONTENTS</div>
+    <a href="#overview"><span class="num">01</span> Project Overview</a>
+    <a href="#components"><span class="num">02</span> Components List</a>
+    <a href="#wiring"><span class="num">03</span> Wiring & Pin Map</a>
+    <a href="#architecture"><span class="num">04</span> System Architecture</a>
+    <a href="#firmware"><span class="num">05</span> Core Firmware</a>
+    <a href="#navigation"><span class="num">06</span> Navigation Logic</a>
+    <a href="#wifi"><span class="num">07</span> WiFi / Remote Control</a>
+    <a href="#phases"><span class="num">08</span> Build Phases</a>
+    <a href="#tips"><span class="num">09</span> Pro Tips</a>
+  </nav>
+
+  <main>
+
+    <!-- OVERVIEW -->
+    <section id="overview">
+      <h2><span class="icon">◈</span> Project Overview</h2>
+      <p>An <strong>ESP32-based automatic delivery car</strong> uses the ESP32 Dev Module's dual-core processor, built-in WiFi/Bluetooth, and GPIO pins to drive a wheeled robot that can navigate autonomously, avoid obstacles, follow a path, and be controlled remotely.</p>
+      <p>This guide covers three levels of autonomy you can build progressively:</p>
+      <div class="cards">
+        <div class="card">
+          <div class="card-title">Level 1 — Basic</div>
+          <div class="card-sub">WiFi Remote Control</div>
+          <p>Drive manually via web app or mobile. Good starting point.</p>
+        </div>
+        <div class="card orange">
+          <div class="card-title">Level 2 — Semi-Auto</div>
+          <div class="card-sub orange">Obstacle Avoidance</div>
+          <p>Ultrasonic sensors detect and avoid objects automatically.</p>
+        </div>
+        <div class="card green">
+          <div class="card-title">Level 3 — Autonomous</div>
+          <div class="card-sub" style="color:var(--green)">Line/GPS Navigation</div>
+          <p>Follows a line or GPS waypoints to a delivery target.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- COMPONENTS -->
+    <section id="components">
+      <h2><span class="icon">◈</span> Components List</h2>
+
+      <h3>Core Electronics</h3>
+      <div class="cards">
+        <div class="card">
+          <div class="card-title">ESP32 Dev Module</div>
+          <div class="card-sub">BRAIN</div>
+          <p>38-pin or 30-pin. Dual-core 240MHz, WiFi + BT built in.</p>
+        </div>
+        <div class="card">
+          <div class="card-title">L298N Motor Driver</div>
+          <div class="card-sub">MOTOR CONTROL</div>
+          <p>Controls 2× DC motors with PWM speed and direction.</p>
+        </div>
+        <div class="card">
+          <div class="card-title">DC Gear Motors ×4</div>
+          <div class="card-sub">DRIVE</div>
+          <p>TT motors with wheels. 3–6V, good torque for small cars.</p>
+        </div>
+        <div class="card">
+          <div class="card-title">18650 Li-ion Pack</div>
+          <div class="card-sub">POWER</div>
+          <p>2× 18650 batteries (7.4V) — enough for motors + ESP32.</p>
+        </div>
+      </div>
+
+      <h3>Sensors</h3>
+      <div class="cards">
+        <div class="card orange">
+          <div class="card-title">HC-SR04</div>
+          <div class="card-sub orange">ULTRASONIC</div>
+          <p>Front obstacle detection. Range: 2cm–400cm.</p>
+        </div>
+        <div class="card orange">
+          <div class="card-title">IR Line Sensor ×3</div>
+          <div class="card-sub orange">LINE FOLLOW</div>
+          <p>Left, center, right sensors for line-following mode.</p>
+        </div>
+        <div class="card orange">
+          <div class="card-title">NEO-6M GPS (optional)</div>
+          <div class="card-sub orange">NAVIGATION</div>
+          <p>For outdoor GPS-based waypoint delivery. UART interface.</p>
+        </div>
+        <div class="card orange">
+          <div class="card-title">MPU-6050 (optional)</div>
+          <div class="card-sub orange">IMU</div>
+          <p>6-axis gyro/accel for orientation & turn control. I2C.</p>
+        </div>
+      </div>
+
+      <h3>Chassis & Misc</h3>
+      <div class="cards">
+        <div class="card green">
+          <div class="card-title">4WD Chassis Kit</div>
+          <div class="card-sub" style="color:var(--green)">FRAME</div>
+          <p>Acrylic or metal 4WD robot car chassis with mounts.</p>
+        </div>
+        <div class="card green">
+          <div class="card-title">Servo Motor (optional)</div>
+          <div class="card-sub" style="color:var(--green)">SCANNING</div>
+          <p>Mount HC-SR04 on servo to sweep and scan 180°.</p>
+        </div>
+        <div class="card green">
+          <div class="card-title">Buck Converter</div>
+          <div class="card-sub" style="color:var(--green)">POWER REG</div>
+          <p>Step down 7.4V → 5V for stable ESP32 power supply.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- WIRING -->
+    <section id="wiring">
+      <h2><span class="icon">◈</span> Wiring & Pin Map</h2>
+      <p>Below is the recommended ESP32 pin assignment. Avoid GPIO 6–11 (internal flash) and 34–39 are input-only.</p>
+
+      <table>
+        <tr><th>ESP32 GPIO</th><th>Connected To</th><th>Function</th></tr>
+        <tr><td>GPIO 27</td><td>L298N IN1</td><td>Left Motor Direction A</td></tr>
+        <tr><td>GPIO 26</td><td>L298N IN2</td><td>Left Motor Direction B</td></tr>
+        <tr><td>GPIO 25</td><td>L298N ENA (PWM)</td><td>Left Motor Speed</td></tr>
+        <tr><td>GPIO 14</td><td>L298N IN3</td><td>Right Motor Direction A</td></tr>
+        <tr><td>GPIO 12</td><td>L298N IN4</td><td>Right Motor Direction B</td></tr>
+        <tr><td>GPIO 13</td><td>L298N ENB (PWM)</td><td>Right Motor Speed</td></tr>
+        <tr><td>GPIO 5</td><td>HC-SR04 TRIG</td><td>Ultrasonic Trigger</td></tr>
+        <tr><td>GPIO 18</td><td>HC-SR04 ECHO</td><td>Ultrasonic Echo</td></tr>
+        <tr><td>GPIO 34</td><td>IR Sensor LEFT</td><td>Line Follow Left</td></tr>
+        <tr><td>GPIO 35</td><td>IR Sensor CENTER</td><td>Line Follow Center</td></tr>
+        <tr><td>GPIO 32</td><td>IR Sensor RIGHT</td><td>Line Follow Right</td></tr>
+        <tr><td>GPIO 16 (RX2)</td><td>GPS TX</td><td>GPS UART Receive</td></tr>
+        <tr><td>GPIO 17 (TX2)</td><td>GPS RX</td><td>GPS UART Transmit</td></tr>
+        <tr><td>GPIO 21 (SDA)</td><td>MPU-6050 SDA</td><td>I2C Data</td></tr>
+        <tr><td>GPIO 22 (SCL)</td><td>MPU-6050 SCL</td><td>I2C Clock</td></tr>
+        <tr><td>GPIO 4</td><td>Servo Signal</td><td>Ultrasonic Servo Sweep</td></tr>
+      </table>
+
+      <div class="tip">
+        <strong>// POWER NOTE</strong>
+        Connect the L298N's 12V input directly to your battery pack. Use the L298N's onboard 5V regulator (if available) OR a separate buck converter to power ESP32 via VIN or 5V pin. Never power motors and ESP32 from the same regulator — noise will cause resets.
+      </div>
+    </section>
+
+    <!-- ARCHITECTURE -->
+    <section id="architecture">
+      <h2><span class="icon">◈</span> System Architecture</h2>
+      <div class="arch">
+        <div class="arch-row">
+          <div class="box box-white">Battery Pack (7.4V)</div>
+        </div>
+        <div class="arch-row"><div class="arrow">↓</div></div>
+        <div class="arch-row">
+          <div class="box box-blue">Buck Converter → 5V</div>
+          <div class="box box-orange">L298N Motor Driver</div>
+        </div>
+        <div class="arch-row">
+          <div class="arrow">↓</div>
+          <div style="width:2rem"></div>
+          <div class="arrow">↓</div>
+        </div>
+        <div class="arch-row">
+          <div class="box box-blue">ESP32 Dev Module</div>
+          <div style="width:1rem"></div>
+          <div class="box box-orange">4× DC Motors</div>
+        </div>
+        <div class="arch-row"><div class="arrow">↕</div></div>
+        <div class="arch-row">
+          <div class="box box-green">HC-SR04</div>
+          <div class="box box-green">IR Sensors</div>
+          <div class="box box-green">GPS Module</div>
+          <div class="box box-green">MPU-6050</div>
+        </div>
+        <div class="arch-row"><div class="arrow">↕</div></div>
+        <div class="arch-row">
+          <div class="box box-blue">WiFi: Web Server</div>
+          <div class="box box-blue">BT: Serial Control</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FIRMWARE -->
+    <section id="firmware">
+      <h2><span class="icon">◈</span> Core Firmware</h2>
+      <p>Use <strong>Arduino IDE</strong> with ESP32 board support, or <strong>PlatformIO</strong> for better project management. Install the library: <code>ESP32Servo</code>, <code>TinyGPS++</code>, <code>MPU6050</code>.</p>
+
+<pre>
+<span class="cmt">// ── ESP32 Delivery Car — Core Firmware ──────────────────</span>
+<span class="kw">#include</span> <span class="str">&lt;WiFi.h&gt;</span>
+<span class="kw">#include</span> <span class="str">&lt;WebServer.h&gt;</span>
+<span class="kw">#include</span> <span class="str">&lt;ESP32Servo.h&gt;</span>
+
+<span class="cmt">// ── Motor Pins ───────────────────────────────────────────</span>
+<span class="kw">#define</span> IN1  <span class="num">27</span>
+<span class="kw">#define</span> IN2  <span class="num">26</span>
+<span class="kw">#define</span> ENA  <span class="num">25</span>   <span class="cmt">// PWM channel 0</span>
+<span class="kw">#define</span> IN3  <span class="num">14</span>
+<span class="kw">#define</span> IN4  <span class="num">12</span>
+<span class="kw">#define</span> ENB  <span class="num">13</span>   <span class="cmt">// PWM channel 1</span>
+
+<span class="cmt">// ── Sensor Pins ──────────────────────────────────────────</span>
+<span class="kw">#define</span> TRIG  <span class="num">5</span>
+<span class="kw">#define</span> ECHO  <span class="num">18</span>
+<span class="kw">#define</span> IR_L  <span class="num">34</span>
+<span class="kw">#define</span> IR_C  <span class="num">35</span>
+<span class="kw">#define</span> IR_R  <span class="num">32</span>
+
+<span class="kw">const char</span>* ssid     = <span class="str">"DeliveryCar"</span>;
+<span class="kw">const char</span>* password = <span class="str">"12345678"</span>;
+
+WebServer server(<span class="num">80</span>);
+<span class="kw">int</span> speed = <span class="num">200</span>;   <span class="cmt">// 0–255 PWM value</span>
+
+<span class="cmt">// ── Motor Control ────────────────────────────────────────</span>
+<span class="kw">void</span> <span class="fn">driveForward</span>() {
+  digitalWrite(IN1, HIGH); digitalWrite(IN2, LOW);
+  digitalWrite(IN3, HIGH); digitalWrite(IN4, LOW);
+  analogWrite(ENA, speed);  analogWrite(ENB, speed);
+}
+
+<span class="kw">void</span> <span class="fn">driveBack</span>() {
+  digitalWrite(IN1, LOW);  digitalWrite(IN2, HIGH);
+  digitalWrite(IN3, LOW);  digitalWrite(IN4, HIGH);
+  analogWrite(ENA, speed);  analogWrite(ENB, speed);
+}
+
+<span class="kw">void</span> <span class="fn">turnLeft</span>() {
+  digitalWrite(IN1, LOW);  digitalWrite(IN2, HIGH);
+  digitalWrite(IN3, HIGH); digitalWrite(IN4, LOW);
+  analogWrite(ENA, speed);  analogWrite(ENB, speed);
+}
+
+<span class="kw">void</span> <span class="fn">turnRight</span>() {
+  digitalWrite(IN1, HIGH); digitalWrite(IN2, LOW);
+  digitalWrite(IN3, LOW);  digitalWrite(IN4, HIGH);
+  analogWrite(ENA, speed);  analogWrite(ENB, speed);
+}
+
+<span class="kw">void</span> <span class="fn">stopMotors</span>() {
+  analogWrite(ENA, <span class="num">0</span>); analogWrite(ENB, <span class="num">0</span>);
+}
+
+<span class="cmt">// ── Ultrasonic Distance ──────────────────────────────────</span>
+<span class="kw">float</span> <span class="fn">getDistance</span>() {
+  digitalWrite(TRIG, LOW);  delayMicroseconds(<span class="num">2</span>);
+  digitalWrite(TRIG, HIGH); delayMicroseconds(<span class="num">10</span>);
+  digitalWrite(TRIG, LOW);
+  <span class="kw">long</span> d = pulseIn(ECHO, HIGH, <span class="num">30000</span>);
+  <span class="kw">return</span> d * <span class="num">0.0343</span> / <span class="num">2</span>;   <span class="cmt">// cm</span>
+}
+
+<span class="cmt">// ── Web Server Handlers ──────────────────────────────────</span>
+<span class="kw">void</span> <span class="fn">setupRoutes</span>() {
+  server.on(<span class="str">"/F"</span>, []() { driveForward(); server.send(<span class="num">200</span>, <span class="str">"text/plain"</span>, <span class="str">"FWD"</span>); });
+  server.on(<span class="str">"/B"</span>, []() { driveBack();    server.send(<span class="num">200</span>, <span class="str">"text/plain"</span>, <span class="str">"BCK"</span>); });
+  server.on(<span class="str">"/L"</span>, []() { turnLeft();    server.send(<span class="num">200</span>, <span class="str">"text/plain"</span>, <span class="str">"LFT"</span>); });
+  server.on(<span class="str">"/R"</span>, []() { turnRight();   server.send(<span class="num">200</span>, <span class="str">"text/plain"</span>, <span class="str">"RGT"</span>); });
+  server.on(<span class="str">"/S"</span>, []() { stopMotors();  server.send(<span class="num">200</span>, <span class="str">"text/plain"</span>, <span class="str">"STP"</span>); });
+}
+
+<span class="kw">void</span> <span class="fn">setup</span>() {
+  Serial.begin(<span class="num">115200</span>);
+  pinMode(IN1,HIGH); pinMode(IN2,OUTPUT); pinMode(ENA,OUTPUT);
+  pinMode(IN3,OUTPUT); pinMode(IN4,OUTPUT); pinMode(ENB,OUTPUT);
+  pinMode(TRIG,OUTPUT); pinMode(ECHO,INPUT);
+
+  WiFi.softAP(ssid, password);
+  Serial.println(WiFi.softAPIP());
+
+  setupRoutes();
+  server.begin();
+}
+
+<span class="kw">void</span> <span class="fn">loop</span>() {
+  server.handleClient();
+
+  <span class="cmt">// Obstacle safety override</span>
+  <span class="kw">if</span> (getDistance() < <span class="num">15</span>) stopMotors();
+}
+</pre>
+    </section>
+
+    <!-- NAVIGATION -->
+    <section id="navigation">
+      <h2><span class="icon">◈</span> Navigation Logic</h2>
+
+      <h3>Line Following (IR Sensors)</h3>
+<pre>
+<span class="kw">void</span> <span class="fn">lineFollow</span>() {
+  <span class="kw">bool</span> L = !digitalRead(IR_L);  <span class="cmt">// LOW = on line</span>
+  <span class="kw">bool</span> C = !digitalRead(IR_C);
+  <span class="kw">bool</span> R = !digitalRead(IR_R);
+
+  <span class="kw">if</span> (C)           driveForward();
+  <span class="kw">else if</span> (L && !R) turnLeft();
+  <span class="kw">else if</span> (R && !L) turnRight();
+  <span class="kw">else</span>             stopMotors();
+}
+</pre>
+
+      <h3>Obstacle Avoidance (HC-SR04 + Servo Scan)</h3>
+<pre>
+<span class="kw">void</span> <span class="fn">avoidObstacle</span>() {
+  <span class="kw">float</span> dist = getDistance();
+  <span class="kw">if</span> (dist < <span class="num">20</span>) {
+    stopMotors(); delay(<span class="num">300</span>);
+    driveBack();  delay(<span class="num">400</span>);
+
+    <span class="cmt">// Scan left and right with servo</span>
+    myServo.write(<span class="num">0</span>);   delay(<span class="num">400</span>);
+    <span class="kw">float</span> distL = getDistance();
+    myServo.write(<span class="num">180</span>); delay(<span class="num">400</span>);
+    <span class="kw">float</span> distR = getDistance();
+    myServo.write(<span class="num">90</span>);
+
+    <span class="kw">if</span> (distL > distR) turnLeft();
+    <span class="kw">else</span>              turnRight();
+    delay(<span class="num">500</span>);
+  } <span class="kw">else</span> {
+    driveForward();
+  }
+}
+</pre>
+    </section>
+
+    <!-- WIFI -->
+    <section id="wifi">
+      <h2><span class="icon">◈</span> WiFi / Remote Control</h2>
+      <p>The ESP32 creates a <strong>WiFi Access Point</strong> named <code>DeliveryCar</code>. Connect your phone, open a browser, and navigate to <code>192.168.4.1</code> to see the control dashboard.</p>
+      <p>For outdoor delivery, switch to <strong>WiFi Station mode</strong> to connect to an existing router, or use <strong>ESP-NOW</strong> for peer-to-peer low-latency control without a router.</p>
+
+      <div class="tip">
+        <strong>// ALTERNATIVE CONTROL OPTIONS</strong>
+        Bluetooth Serial: Use BluetoothSerial library + Serial Bluetooth Terminal app.<br>
+        MQTT: Connect to a broker and subscribe to command topics for cloud-based dispatch.<br>
+        ESP-NOW: Sub-millisecond peer-to-peer control between two ESP32s — great for a handheld controller.
+      </div>
+    </section>
+
+    <!-- PHASES -->
+    <section id="phases">
+      <h2><span class="icon">◈</span> Build Phases</h2>
+      <div class="phases">
+        <div class="phase">
+          <div class="phase-num">1</div>
+          <div class="phase-body">
+            <div class="phase-title">Assemble Chassis & Motors</div>
+            <div class="phase-desc">Mount motors on chassis, attach wheels, wire motors to L298N. Test each motor individually before connecting to ESP32.</div>
+          </div>
+        </div>
+        <div class="phase">
+          <div class="phase-num">2</div>
+          <div class="phase-body">
+            <div class="phase-title">Power System</div>
+            <div class="phase-desc">Wire battery → L298N → buck converter → ESP32. Verify 5V stable at ESP32 before adding sensors.</div>
+          </div>
+        </div>
+        <div class="phase">
+          <div class="phase-num">3</div>
+          <div class="phase-body">
+            <div class="phase-title">WiFi Remote Control</div>
+            <div class="phase-desc">Flash basic firmware. Test F/B/L/R commands from browser. Tune PWM speed values.</div>
+          </div>
+        </div>
+        <div class="phase">
+          <div class="phase-num">4</div>
+          <div class="phase-body">
+            <div class="phase-title">Add Obstacle Detection</div>
+            <div class="phase-desc">Wire HC-SR04. Test distance readings. Implement safety stop at &lt;15cm. Add servo sweep for smarter avoidance.</div>
+          </div>
+        </div>
+        <div class="phase">
+          <div class="phase-num">5</div>
+          <div class="phase-body">
+            <div class="phase-title">Line Following Mode</div>
+            <div class="phase-desc">Mount 3 IR sensors on undercarriage. Calibrate white/black thresholds. Test on a track with tape.</div>
+          </div>
+        </div>
+        <div class="phase">
+          <div class="phase-num">6</div>
+          <div class="phase-body">
+            <div class="phase-title">Delivery Compartment</div>
+            <div class="phase-desc">Add a servo-actuated latch or a small compartment with a servo lock. Trigger unlock via WiFi command at delivery point.</div>
+          </div>
+        </div>
+        <div class="phase">
+          <div class="phase-num">7</div>
+          <div class="phase-body">
+            <div class="phase-title">GPS Navigation (Advanced)</div>
+            <div class="phase-desc">Add NEO-6M GPS + TinyGPS++ library. Program waypoint navigation: read lat/lon, compute heading with MPU-6050, steer to target.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TIPS -->
+    <section id="tips">
+      <h2><span class="icon">◈</span> Pro Tips</h2>
+
+      <div class="tip">
+        <strong>// MOTOR NOISE / ESP32 RESETS</strong>
+        Add 100nF ceramic capacitors across each motor terminal to suppress EMI. Use a separate power line for motors vs logic. Add 10µF bulk cap on the 5V rail.
+      </div>
+
+      <div class="tip">
+        <strong>// PWM ON ESP32</strong>
+        Use <code>ledcSetup()</code> and <code>ledcWrite()</code> instead of <code>analogWrite()</code> for proper LEDC PWM on ESP32. Set frequency to 5000Hz, resolution to 8-bit.
+      </div>
+
+      <div class="tip">
+        <strong>// DUAL-CORE USAGE</strong>
+        Run sensor reading + navigation on Core 0, WiFi server on Core 1 using <code>xTaskCreatePinnedToCore()</code> — keeps WiFi stable while motors are running.
+      </div>
+
+      <div class="tip">
+        <strong>// DELIVERY CONFIRMATION</strong>
+        Add an HC-SR04 or weight sensor inside the cargo bay. When package is removed, the ESP32 sends an MQTT message or HTTP POST to your server confirming delivery.
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<footer>
+  <span>ESP32 DELIVERY CAR — BUILD GUIDE v1.0</span>
+  <span>GENERATED FOR ESP32 DEV MODULE · ARDUINO / PLATFORMIO       BY --SIVABALAN A</span>
+</footer>
+
+</body>
+</html>
